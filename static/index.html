@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vue Multi-Page Application</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Vue.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.4/vue.global.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">    
+</head>
+<body>
+    <div id="app">
+        <div class="container-fluid main-container">
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-10 col-xl-8">
+                    <div class="page-container">
+                        <!-- Page Navigation -->
+                        <div class="page-nav">
+                            <div class="nav-pills-container">
+                                <div class="nav-item-wrapper">
+                                    <a class="nav-link" :class="{ active: currentPage === 1 }" href="#" @click="goToPage(1)">
+                                        Page 1
+                                    </a>
+                                </div>
+                                <div class="nav-separator"></div>
+                                <div class="nav-item-wrapper">
+                                    <a class="nav-link" :class="{ active: currentPage === 2 }" href="#" @click="goToPage(2)">
+                                        Page 2
+                                    </a>
+                                </div>
+                                <div class="nav-separator"></div>
+                                <div class="nav-item-wrapper">
+                                    <a class="nav-link" :class="{ active: currentPage === 3 }" href="#" @click="goToPage(3)">
+                                        Page 3
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Content Area -->
+                        <div class="content-area">
+                            <div class="row">
+                                <!-- Left Column - Form Content -->
+                                <div class="col-md-6">
+                                    <!-- Page 1 Content -->
+                                    <div v-if="currentPage === 1">
+                                        <h3 class="mb-4">Channel & Image Selection</h3>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Select YouTube Channel</label>
+                                            <select class="form-select" v-model="selectedChannel">
+                                                <option value="">Choose a channel...</option>
+                                                <option value="ThePavillion">The Pavillion</option>
+                                            </select>
+                                        </div>
+                                         
+                                        <div class="mb-3 d-none">
+                                            <label class="form-label">Upload Type</label>
+                                            <select class="form-select" v-model="selectedType">
+                                                <option value="">Choose Upload Type</option>
+                                                <option value="image">Image</option>
+                                                <option value="video">Video</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Upload Image</label>
+                                            <input type="file" class="form-control" accept="image/*" @change="handleImageUpload">
+                                            <small class="text-muted">Recommended:  16:9 aspect ratio, landscape</small>
+                                        </div>
+    
+                                        <div class="mb-3">
+                                            <button class="btn btn-primary" @click="uploadImage" :disabled="!uploadedImage">
+                                                <span v-if="isLoading" class="spinner-border spinner-border-sm me-2"></span>
+                                                Upload Image
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Page 2 Content -->
+                                    <div v-if="currentPage === 2">
+                                        <h3 class="mb-4">Content & Template</h3>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Content</label>
+                                            <textarea class="form-control" rows="4" v-model="contentText" placeholder="Enter your content here..."></textarea>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Select Template</label>
+                                            <select class="form-select" v-model="selectedTemplate" @change="templatePreview">
+                                                <option value="">Choose a template...</option>
+                                                <option value="Template1">Template 1</option>
+                                            </select>
+                                        </div>
+                
+                                        <div class="mb-3">
+                                            <button class="btn btn-primary" @click="processTemplate" :disabled="!selectedTemplate || !uploadedImage">
+                                                <span v-if="isLoading" class="spinner-border spinner-border-sm me-2"></span>
+                                                Process Template
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Page 3 Content -->
+                                    <div v-if="currentPage === 3">
+                                        <h3 class="mb-4">Music Selection</h3>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Select Music</label>
+                                            <select class="form-select" v-model="selectedMusic" @change="musicPreview">
+                                                <option value="">Choose music...</option>
+                                                <option value="music1">Music 1</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div v-if="selectedMusic" class="music-player">
+                                            <div class="mb-2">
+                                                <strong>{{ selectedMusic }}</strong>
+                                            </div>
+                                            <div class="music-controls">
+                                                <button class="play-btn" @click="toggleMusic">
+                                                    {{ isPlaying ? '⏸️' : '▶️' }}
+                                                </button>
+                                                <div class="text-muted">
+                                                    {{ isPlaying ? 'Playing...' : 'Paused' }}
+                                                </div>
+                                            </div>
+                                            <!-- Hidden audio player -->
+                                            <audio ref="audioPlayer" v-if="previewMusic" :src="previewMusic" @ended="onEnded" preload="auto"/>
+                                        </div>
+                                        <!-- Submit Button for Page 3 -->
+                                    <div v-if="currentPage === 3" class="text-center mt-4">
+                                        <button class="btn btn-primary btn-lg" @click="submitForm">
+                                            Submit
+                                        </button>
+                                    </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Right Column - Preview Area -->
+                                <div class="col-md-6">
+                                    <h5 class="mb-3 text-center">Preview</h5>
+                                    <div class="preview-area">
+                                        <img v-if="previewImage" :src="previewImage" alt="Preview">
+                                        <div v-else class="preview-placeholder">
+                                            <i class="fas fa-image" style="font-size: 3rem; margin-bottom: 10px;"></i>
+                                            <div>No image selected</div>
+                                        </div>
+                                    </div>
+                                    
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Navigation Buttons -->
+                        <div class="navigation-buttons">
+                            <button v-if="currentPage > 1" class="btn btn-outline-secondary" @click="previousPage">
+                                ← Back
+                            </button>
+                            <div v-else></div>
+                            
+                            <button v-if="currentPage < 3" class="btn btn-primary" @click="nextPage">
+                                Next →
+                            </button>
+                            <div v-else></div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+        
+
+         <!-- Flash Messages -->
+        <div class="flash-messages">
+            <div v-for="message in flashMessages" :key="message.id" class="flash-message" :class="message.type">
+                <div class="flash-message-content">
+                    {{ message.text }}
+                </div>
+                <button class="flash-message-close" @click="removeFlashMessage(message.id)">
+                    ×
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div v-if="isLoading" class="loading-overlay">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <h5>Processing Template...</h5>
+                <p class="text-muted">Please wait while we process your image</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/index.js"></script>
+</body>
+</html>
